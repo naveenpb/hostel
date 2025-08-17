@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../firebaseConfig';
-import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext'; // 1. Import useAuth
 
 // --- STYLES ---
 const pageStyles = {
@@ -22,6 +23,12 @@ const noticeCardStyles = {
   textDecoration: 'none',
   color: 'inherit',
   display: 'block',
+  position: 'relative', // Needed for the delete button
+  borderLeft: '5px solid transparent',
+};
+const importantNoticeStyles = {
+  ...noticeCardStyles,
+  borderLeft: '5px solid #dc3545',
 };
 const noticeTitleStyles = {
   margin: '0 0 10px 0',
@@ -30,16 +37,30 @@ const noticeMetaStyles = {
   fontSize: '14px',
   color: '#888',
 };
+const deleteButtonStyles = {
+  position: 'absolute',
+  top: '15px',
+  right: '15px',
+  background: 'none',
+  border: 'none',
+  fontSize: '24px',
+  cursor: 'pointer',
+  color: '#aaa',
+  padding: '5px',
+  lineHeight: '1',
+};
+
 
 // --- COMPONENT ---
 function NoticeBoardPage() {
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { userData } = useAuth(); // 2. Get the user's data
 
   useEffect(() => {
     const q = query(
       collection(db, "posts"),
-      where("category", "==", "notice-board"),
+      where("category", "in", ["notice-board", "important-notice"]),
       where("status", "==", "approved"),
       orderBy("createdAt", "desc")
     );
@@ -49,6 +70,13 @@ function NoticeBoardPage() {
     });
     return () => unsubscribe();
   }, []);
+
+  // 3. Add the delete handler function
+  const handleDeleteNotice = async (postId) => {
+    if (window.confirm("Are you sure you want to permanently delete this notice?")) {
+      await deleteDoc(doc(db, "posts", postId));
+    }
+  };
 
   if (loading) {
     return <div style={pageStyles}><h2>Loading Notices...</h2></div>;
@@ -63,13 +91,21 @@ function NoticeBoardPage() {
         ) : (
           <div>
             {notices.map(notice => (
-              <Link to={`/post/${notice.id}`} key={notice.id} style={noticeCardStyles}>
-                <h2 style={noticeTitleStyles}>{notice.title}</h2>
-                <p style={noticeMetaStyles}>
-                  Posted on: {new Date(notice.createdAt?.toDate()).toLocaleDateString()}
-                </p>
-                <div dangerouslySetInnerHTML={{ __html: notice.content.substring(0, 200) + '...' }} />
-              </Link>
+              <div key={notice.id} style={{position: 'relative'}}>
+                <Link to={`/post/${notice.id}`} style={notice.isImportant ? importantNoticeStyles : noticeCardStyles}>
+                  <h2 style={noticeTitleStyles}>{notice.title}</h2>
+                  <p style={noticeMetaStyles}>
+                    Posted on: {new Date(notice.createdAt?.toDate()).toLocaleDateString()}
+                  </p>
+                  <div dangerouslySetInnerHTML={{ __html: notice.content.substring(0, 200) + '...' }} />
+                </Link>
+                {/* 4. Conditionally render the delete button for the admin */}
+                {userData?.role === 'admin' && (
+                  <button onClick={() => handleDeleteNotice(notice.id)} style={deleteButtonStyles} title="Delete Notice">
+                    &times;
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         )}

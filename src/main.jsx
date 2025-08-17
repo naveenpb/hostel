@@ -18,6 +18,16 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import NoticeBoardPage from './pages/NoticeBoardPage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
+import OpportunitiesPage from './pages/OpportunitiesPage.jsx';
+import StudyMaterialsPage from './pages/StudyMaterialsPage.jsx';
+import SuccessStoriesPage from './pages/SuccessStoriesPage.jsx';
+import ViewPostPage from './pages/ViewPostPage.jsx';
+import BatchmatesPage from './pages/BatchmatesPage.jsx';
+import FindSeniorsPage from './pages/FindSeniorsPage.jsx';
+import ViewUserProfilePage from './pages/ViewUserProfilePage.jsx';
+import HelpPage from './pages/HelpPage.jsx';
+import ViewQuestionPage from './pages/ViewQuestionPage.jsx';
+import PostImportantNoticePage from './pages/PostImportantNoticePage.jsx';
 
 const router = createBrowserRouter([
   {
@@ -38,16 +48,24 @@ const router = createBrowserRouter([
       { path: '/profile', element: <ProfilePage /> },
       { path: '/notice-board', element: <NoticeBoardPage /> },
       { path: '/events', element: <EventsPage /> },
-      { path: '/post/:postId', element: <div>View Post Page</div> }, 
+      { path: '/opportunities', element: <OpportunitiesPage /> },
+      { path: '/study-materials', element: <StudyMaterialsPage /> },
+      { path: '/success-stories', element: <SuccessStoriesPage /> },
+      { path: '/batchmates', element: <BatchmatesPage /> },
+      { path: '/find-seniors', element: <FindSeniorsPage /> },
+      { path: '/post/:postId', element: <ViewPostPage /> }, 
+      { path: '/user/:userId', element: <ViewUserProfilePage /> },
+      { path: '/help', element: <HelpPage /> },
+      { path: '/help/question/:questionId', element: <ViewQuestionPage /> },
       
-      // Admin-only route
+      // Admin-only routes
       {
         path: '/admin',
-        element: (
-          <AdminRoute>
-            <AdminPage />
-          </AdminRoute>
-        ),
+        element: <AdminRoute><AdminPage /></AdminRoute>,
+      },
+      {
+        path: '/post-important-notice',
+        element: <AdminRoute><PostImportantNoticePage /></AdminRoute>,
       },
     ],
   },

@@ -43,7 +43,6 @@ function AdminPage() {
   const [pendingPosts, setPendingPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Effect for fetching pending users
   useEffect(() => {
     const usersQuery = query(collection(db, "users"), where("status", "==", "pending"));
     const unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
@@ -53,7 +52,6 @@ function AdminPage() {
     return () => unsubscribeUsers();
   }, []);
 
-  // Effect for fetching pending posts
   useEffect(() => {
     const postsQuery = query(collection(db, "posts"), where("status", "==", "pending"));
     const unsubscribePosts = onSnapshot(postsQuery, (snapshot) => {
@@ -67,6 +65,13 @@ function AdminPage() {
     const userDocRef = doc(db, "users", userId);
     await updateDoc(userDocRef, { status: "approved" });
   };
+
+  const handleRejectUser = async (userId) => {
+    if (window.confirm("Are you sure you want to reject this user? Their data will be deleted.")) {
+      const userDocRef = doc(db, "users", userId);
+      await deleteDoc(userDocRef);
+    }
+  };
   
   const handleApprovePost = async (postId) => {
     const postDocRef = doc(db, "posts", postId);
@@ -75,7 +80,7 @@ function AdminPage() {
   
   const handleRejectPost = async (postId) => {
     const postDocRef = doc(db, "posts", postId);
-    await deleteDoc(postDocRef); // Rejecting deletes the post
+    await deleteDoc(postDocRef);
   };
 
   if (loading && pendingUsers.length === 0 && pendingPosts.length === 0) {
@@ -86,18 +91,20 @@ function AdminPage() {
     <div style={pageStyles}>
       <h1>Admin Dashboard</h1>
 
-      {/* Pending Students Section */}
       <section style={sectionStyles}>
         <h2>Pending Student Approvals</h2>
         {pendingUsers.length === 0 ? <p>No pending students found.</p> : (
           <table style={tableStyles}>
-            <thead><tr><th style={thStyles}>Name</th><th style={thStyles}>Email</th><th style={thStyles}>Action</th></tr></thead>
+            <thead><tr><th style={thStyles}>Name</th><th style={thStyles}>Email</th><th style={thStyles}>Actions</th></tr></thead>
             <tbody>
               {pendingUsers.map(user => (
                 <tr key={user.id}>
                   <td style={tdStyles}>{user.name}</td>
                   <td style={tdStyles}>{user.email}</td>
-                  <td style={tdStyles}><button style={{...buttonStyles, backgroundColor: '#007bff'}} onClick={() => handleApproveUser(user.id)}>Approve</button></td>
+                  <td style={tdStyles}>
+                    <button style={{...buttonStyles, backgroundColor: '#28a745'}} onClick={() => handleApproveUser(user.id)}>Approve</button>
+                    <button style={{...buttonStyles, backgroundColor: '#dc3545'}} onClick={() => handleRejectUser(user.id)}>Reject</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -105,7 +112,6 @@ function AdminPage() {
         )}
       </section>
 
-      {/* Pending Posts Section */}
       <section style={sectionStyles}>
         <h2>Pending Post Approvals</h2>
         {pendingPosts.length === 0 ? <p>No pending posts found.</p> : (

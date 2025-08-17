@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { db } from '../firebaseConfig';
+import { collection, getDocs } from 'firebase/firestore';
 
-// --- STYLES ---
+// --- STYLES (Same as before) ---
 const pageStyles = {
   padding: '100px 50px 40px',
   backgroundColor: '#f9f9f9',
@@ -38,14 +40,30 @@ const subCardStyles = {
 // --- COMPONENT ---
 function CreatePostPage() {
   const [showStudyOptions, setShowStudyOptions] = useState(false);
+  const [dynamicCourses, setDynamicCourses] = useState([]);
   const { userData } = useAuth();
 
-  const studyBranches = [
-    { name: 'Engineering (CSE)', category: 'study-cse' },
-    { name: 'Engineering (ISE)', category: 'study-ise' },
-    { name: 'Engineering (Mech)', category: 'study-mech' },
-    { name: 'Nursing', category: 'study-nursing' },
-  ];
+  // This effect runs once to fetch all unique courses from the user list
+  useEffect(() => {
+    const fetchCourses = async () => {
+      const usersSnapshot = await getDocs(collection(db, "users"));
+      const coursesSet = new Set(); // Use a Set to automatically handle uniqueness
+      
+      usersSnapshot.forEach((doc) => {
+        const user = doc.data();
+        if (user.course) {
+          // We create a unique key and a display name for each course
+          const courseKey = `study-${user.course.toLowerCase().replace(/ /g, '-')}`;
+          const displayName = user.course;
+          coursesSet.add(JSON.stringify({ name: displayName, category: courseKey }));
+        }
+      });
+      
+      setDynamicCourses(Array.from(coursesSet).map(item => JSON.parse(item)));
+    };
+
+    fetchCourses();
+  }, []);
 
   return (
     <div style={pageStyles}>
@@ -54,9 +72,14 @@ function CreatePostPage() {
         <div style={gridStyles}>
           
           {userData?.role === 'admin' && (
-            <Link to="/post-editor/notice-board" style={{...cardStyles, backgroundColor: '#ffc107'}}>
-              📢 Post a Notice
-            </Link>
+            <>
+              <Link to="/post-important-notice" style={{...cardStyles, backgroundColor: '#dc3545', color: 'white'}}>
+                🚨 Post an Important Notice
+              </Link>
+              <Link to="/post-editor/notice-board" style={{...cardStyles, backgroundColor: '#ffc107'}}>
+                📢 Post a Notice
+              </Link>
+            </>
           )}
 
           <div style={cardStyles} onClick={() => setShowStudyOptions(!showStudyOptions)}>
@@ -73,13 +96,17 @@ function CreatePostPage() {
 
         {showStudyOptions && (
           <div style={{ marginTop: '30px' }}>
-            <h3>Select a Branch for Study Material:</h3>
+            <h3>Select a Course for Study Material:</h3>
             <div style={gridStyles}>
-              {studyBranches.map(branch => (
-                <Link key={branch.category} to={`/post-editor/${branch.category}`} style={subCardStyles}>
-                  {branch.name}
-                </Link>
-              ))}
+              {dynamicCourses.length > 0 ? (
+                dynamicCourses.map(course => (
+                  <Link key={course.category} to={`/post-editor/${course.category}`} style={subCardStyles}>
+                    {course.name}
+                  </Link>
+                ))
+              ) : (
+                <p>No courses found based on registered users.</p>
+              )}
             </div>
           </div>
         )}
